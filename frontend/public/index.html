@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f9f9f7;
+      --surface:   #ffffff;
+      --border:    #e8e6e1;
+      --accent:    #1a1a1a;
+      --accent2:   #4f6ef7;
+      --success:   #2d9e6b;
+      --danger:    #e04040;
+      --warn:      #e09520;
+      --muted:     #9a9690;
+      --text:      #1a1a1a;
+      --text-soft: #5c5852;
+      --radius:    10px;
+      --shadow:    0 2px 14px rgba(0,0,0,.07);
+      --font-head: 'DM Serif Display', serif;
+      --font-body: 'DM Sans', sans-serif;
+      --transition: 180ms ease;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Layout ────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header .logo {
+      font-family: var(--font-head);
+      font-size: 1.55rem;
+      letter-spacing: -.5px;
+    }
+    header .logo span { color: var(--accent2); }
+    header nav { margin-left: auto; display: flex; gap: 8px; }
+    header nav button {
+      padding: 8px 20px;
+      border: 1.5px solid var(--border);
+      background: none;
+      border-radius: 50px;
+      font-family: var(--font-body);
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-soft);
+      transition: var(--transition);
+    }
+    header nav button.active,
+    header nav button:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 36px 24px 80px; }
+
+    /* ── Section tabs ──────────────────────────────────── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── Cards ─────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px 36px;
+      margin-bottom: 28px;
+    }
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1.3rem;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Form ───────────────────────────────────────────── */
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: .95rem;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color var(--transition);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent2); }
+    input.error, select.error { border-color: var(--danger); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px; height: 18px;
+      accent-color: var(--accent2);
+      cursor: pointer;
+    }
+    .checkbox-row label {
+      margin: 0;
+      text-transform: none;
+      font-size: .9rem;
+      letter-spacing: 0;
+      font-weight: 400;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* ── Items-in-purchase builder ─────────────────────── */
+    #items-container { display: flex; flex-direction: column; gap: 14px; }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 160px 120px 36px;
+      gap: 10px;
+      align-items: end;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      animation: slideIn .2s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .item-row .form-group { margin: 0; }
+
+    .btn-remove-item {
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--danger);
+      background: none;
+      border-radius: 50%;
+      color: var(--danger);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition);
+    }
+    .btn-remove-item:hover { background: var(--danger); color: #fff; }
+
+    /* ── Buttons ────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 22px;
+      border-radius: 50px;
+      font-family: var(--font-body);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition);
+    }
+    .btn-primary  { background: var(--accent2); color: #fff; }
+    .btn-primary:hover  { background: #3a5ce5; }
+    .btn-outline  { background: none; border: 1.5px solid var(--border); color: var(--text-soft); }
+    .btn-outline:hover  { border-color: var(--accent2); color: var(--accent2); }
+    .btn-success  { background: var(--success); color: #fff; }
+    .btn-success:hover  { opacity: .88; }
+    .btn-danger   { background: var(--danger); color: #fff; }
+    .btn-danger:hover   { opacity: .88; }
+    .btn-sm { padding: 6px 14px; font-size: .8rem; }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Alert ──────────────────────────────────────────── */
+    .alert {
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      font-size: .88rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alert.show { display: block; animation: fadeIn .2s ease; }
+    .alert-error   { background: #fef0f0; border: 1px solid #f5c6c6; color: var(--danger); }
+    .alert-success { background: #eefaf4; border: 1px solid #a8dfc6; color: var(--success); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ── Table ──────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+    }
+    thead th {
+      background: var(--bg);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background var(--transition); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f5f4f1; }
+    tbody td { padding: 12px 14px; vertical-align: middle; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+    .badge-in  { background: #eefaf4; color: var(--success); }
+    .badge-out { background: #fef0f0; color: var(--danger); }
+    .badge-type { background: #eef0fe; color: var(--accent2); }
+
+    .td-actions { display: flex; gap: 6px; }
+
+    /* ── Purchase groups ────────────────────────────────── */
+    .purchase-group {
+      margin-bottom: 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .purchase-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-size: .88rem;
+    }
+    .purchase-header strong { font-family: var(--font-head); font-size: 1rem; }
+    .purchase-header .ph-right { display: flex; align-items: center; gap: 10px; }
+
+    /* ── Edit modal ─────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.35);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 32px 36px;
+      width: 440px;
+      max-width: 95vw;
+      box-shadow: 0 10px 40px rgba(0,0,0,.15);
+      animation: popIn .2s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(.95); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    .modal-title { font-family: var(--font-head); font-size: 1.2rem; margin-bottom: 22px; }
+
+    /* ── Empty state ────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .empty-state p { font-size: .95rem; }
+
+    /* ── Spinner ────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Stats bar ──────────────────────────────────────── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .stat-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+    .stat-card .stat-value { font-family: var(--font-head); font-size: 2rem; margin-top: 4px; }
+
+    @media (max-width: 680px) {
+      .item-row { grid-template-columns: 1fr 1fr; }
+      .item-row .btn-remove-item { grid-column: 2; justify-self: end; }
+      header { padding: 14px 18px; }
+      .card { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Invent<span>ory</span></div>
+  <nav>
+    <button class="active" onclick="switchTab('add')">+ New Purchase</button>
+    <button onclick="switchTab('view')">View All Items</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ── ADD PURCHASE ──────────────────────────────────── -->
+  <section id="tab-add" class="section active">
+    <div class="card">
+      <div class="card-title">New Purchase Entry</div>
+      <div id="form-alert" class="alert alert-error"></div>
+      <div id="form-success" class="alert alert-success"></div>
+
+      <div class="form-group">
+        <label for="purchase-date">Purchase Date *</label>
+        <input type="date" id="purchase-date" />
+      </div>
+
+      <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;">
+        <label style="margin:0; font-size:.85rem; color:var(--text);">Items in this purchase</label>
+        <button class="btn btn-outline btn-sm" onclick="addItemRow()">+ Add Item</button>
+      </div>
+
+      <div id="items-container"></div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" id="submit-btn" onclick="submitPurchase()">
+          Save Purchase
+        </button>
+        <button class="btn btn-outline" onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── VIEW ITEMS ────────────────────────────────────── -->
+  <section id="tab-view" class="section">
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card"><div class="stat-label">Total Items</div><div class="stat-value" id="stat-total">–</div></div>
+      <div class="stat-card"><div class="stat-label">In Stock</div><div class="stat-value" id="stat-instock">–</div></div>
+      <div class="stat-card"><div class="stat-label">Out of Stock</div><div class="stat-value" id="stat-out">–</div></div>
+      <div class="stat-card"><div class="stat-label">Purchases</div><div class="stat-value" id="stat-purchases">–</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">All Purchases & Items</div>
+      <div id="view-alert" class="alert alert-error"></div>
+      <div id="purchases-list">
+        <div class="empty-state"><div class="icon">📦</div><p>Loading…</p></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ── Edit Modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit Item</div>
+    <div id="modal-alert" class="alert alert-error"></div>
+    <input type="hidden" id="edit-item-id" />
+    <div class="form-group">
+      <label>Item Name *</label>
+      <input type="text" id="edit-item-name" placeholder="Item name" />
+    </div>
+    <div class="form-group">
+      <label>Item Type *</label>
+      <select id="edit-item-type"></select>
+    </div>
+    <div class="form-group">
+      <div class="checkbox-row">
+        <input type="checkbox" id="edit-stock" />
+        <label for="edit-stock">Stock Available</label>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Config ─────────────────────────────────────────────
+  const API = ''; // same origin; change to e.g. 'http://localhost:3001' for dev
+
+  // ── State ──────────────────────────────────────────────
+  let itemTypes = [];
+  let itemRowCount = 0;
+
+  // ── Init ───────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', async () => {
+    await loadItemTypes();
+    addItemRow();
+    setDefaultDate();
+  });
+
+  function setDefaultDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('purchase-date').value = today;
+  }
+
+  async function loadItemTypes() {
+    try {
+      const res = await fetch(`${API}/api/item-types`);
+      itemTypes = await res.json();
+    } catch {
+      itemTypes = [];
+    }
+  }
+
+  // ── Tab switching ──────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${tab}`).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (tab === 'view') loadPurchases();
+  }
+
+  // ── Build item type <select> options ───────────────────
+  function typeOptions(selectedId) {
+    return itemTypes
+      .map(t => `<option value="${t.id}" ${t.id == selectedId ? 'selected' : ''}>${t.type_name}</option>`)
+      .join('');
+  }
+
+  // ── Add item row ───────────────────────────────────────
+  function addItemRow() {
+    itemRowCount++;
+    const id = `item-${itemRowCount}`;
+    const container = document.getElementById('items-container');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.id = id;
+    row.innerHTML = `
+      <div class="form-group">
+        <label>Item Name *</label>
+        <input type="text" class="item-name" placeholder="e.g. Laptop" />
+      </div>
+      <div class="form-group">
+        <label>Item Type *</label>
+        <select class="item-type">${typeOptions()}</select>
+      </div>
+      <div class="form-group">
+        <label style="visibility:hidden">Stock</label>
+        <div class="checkbox-row" style="margin-top:4px">
+          <input type="checkbox" class="item-stock" id="stock-${itemRowCount}" checked />
+          <label for="stock-${itemRowCount}" style="font-size:.82rem">In Stock</label>
+        </div>
+      </div>
+      <button class="btn-remove-item" title="Remove item" onclick="removeItemRow('${id}')">✕</button>
+    `;
+    container.appendChild(row);
+  }
+
+  function removeItemRow(id) {
+    const rows = document.querySelectorAll('.item-row');
+    if (rows.length <= 1) return showAlert('form-alert', 'At least one item is required.');
+    document.getElementById(id).remove();
+  }
+
+  // ── Submit purchase ────────────────────────────────────
+  async function submitPurchase() {
+    hideAlert('form-alert');
+    hideAlert('form-success');
+
+    const purchase_date = document.getElementById('purchase-date').value;
+    if (!purchase_date) return showAlert('form-alert', 'Purchase date is required.');
+
+    const rows = document.querySelectorAll('.item-row');
+    const items = [];
+    let hasError = false;
+
+    rows.forEach(row => {
+      const nameEl  = row.querySelector('.item-name');
+      const typeEl  = row.querySelector('.item-type');
+      const stockEl = row.querySelector('.item-stock');
+      if (!nameEl.value.trim()) { nameEl.classList.add('error'); hasError = true; }
+      else nameEl.classList.remove('error');
+      items.push({
+        item_name:       nameEl.value.trim(),
+        item_type_id:    typeEl.value,
+        stock_available: stockEl.checked,
+      });
+    });
+
+    if (hasError) return showAlert('form-alert', 'Please fill in all required fields.');
+
+    const btn = document.getElementById('submit-btn');
+    btn.innerHTML = '<span class="spinner"></span> Saving…';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(`${API}/api/purchases`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ purchase_date, items }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = data.errors ? data.errors.join('<br>') : (data.error || 'Error saving.');
+        showAlert('form-alert', msg);
+      } else {
+        showAlert('form-success', `✓ Purchase #${data.purchase_id} saved with ${items.length} item(s).`, 'form-success');
+        resetForm();
+      }
+    } catch {
+      showAlert('form-alert', 'Network error. Is the server running?');
+    } finally {
+      btn.innerHTML = 'Save Purchase';
+      btn.disabled = false;
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('items-container').innerHTML = '';
+    itemRowCount = 0;
+    addItemRow();
+    setDefaultDate();
+  }
+
+  // ── Load purchases ─────────────────────────────────────
+  async function loadPurchases() {
+    const list = document.getElementById('purchases-list');
+    list.innerHTML = '<div class="empty-state"><div class="icon">⏳</div><p>Loading…</p></div>';
+    hideAlert('view-alert');
+
+    try {
+      const res  = await fetch(`${API}/api/purchases`);
+      const data = await res.json();
+
+      if (!data.length) {
+        list.innerHTML = '<div class="empty-state"><div class="icon">📦</div><p>No purchases yet. Add one!</p></div>';
+        updateStats([], 0);
+        return;
+      }
+
+      // Stats
+      const allItems = data.flatMap(p => p.items);
+      updateStats(allItems, data.length);
+
+      // Render purchase groups
+      list.innerHTML = data.map(p => `
+        <div class="purchase-group" id="purchase-${p.id}">
+          <div class="purchase-header">
+            <strong>📅 ${formatDate(p.purchase_date)}</strong>
+            <div class="ph-right">
+              <span style="color:var(--muted); font-size:.82rem">${p.items.length} item(s)</span>
+              <button class="btn btn-danger btn-sm" onclick="deletePurchase(${p.id})">Delete All</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Item Name</th>
+                  <th>Type</th>
+                  <th>Stock</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${p.items.map((item, idx) => `
+                  <tr id="row-${item.id}">
+                    <td style="color:var(--muted)">${idx + 1}</td>
+                    <td><strong>${escHtml(item.item_name)}</strong></td>
+                    <td><span class="badge badge-type">${escHtml(item.item_type)}</span></td>
+                    <td>
+                      <span class="badge ${item.stock_available ? 'badge-in' : 'badge-out'}">
+                        ${item.stock_available ? 'In Stock' : 'Out of Stock'}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="td-actions">
+                        <button class="btn btn-outline btn-sm" onclick="openEdit(${item.id}, '${escHtml(item.item_name)}', ${item.item_type_id ?? ''}, ${item.stock_available})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+    } catch {
+      showAlert('view-alert', 'Failed to load data. Is the server running?');
+      list.innerHTML = '';
+    }
+  }
+
+  function updateStats(items, purchaseCount) {
+    document.getElementById('stat-total').textContent     = items.length;
+    document.getElementById('stat-instock').textContent   = items.filter(i => i.stock_available).length;
+    document.getElementById('stat-out').textContent       = items.filter(i => !i.stock_available).length;
+    document.getElementById('stat-purchases').textContent = purchaseCount;
+  }
+
+  // ── Delete item ────────────────────────────────────────
+  async function deleteItem(id) {
+    if (!confirm('Delete this item?')) return;
+    try {
+      const res = await fetch(`${API}/api/items/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        document.getElementById(`row-${id}`)?.remove();
+        loadPurchases();
+      }
+    } catch { alert('Network error.'); }
+  }
+
+  // ── Delete purchase ────────────────────────────────────
+  async function deletePurchase(id) {
+    if (!confirm('Delete this entire purchase and all its items?')) return;
+    try {
+      const res = await fetch(`${API}/api/purchases/${id}`, { method: 'DELETE' });
+      if (res.ok) loadPurchases();
+    } catch { alert('Network error.'); }
+  }
+
+  // ── Edit modal ─────────────────────────────────────────
+  function openEdit(id, name, typeId, stock) {
+    document.getElementById('edit-item-id').value   = id;
+    document.getElementById('edit-item-name').value = name;
+    document.getElementById('edit-stock').checked   = !!stock;
+    hideAlert('modal-alert');
+
+    const sel = document.getElementById('edit-item-type');
+    sel.innerHTML = typeOptions(typeId);
+
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('edit-modal').classList.remove('open');
+  }
+
+  async function saveEdit() {
+    const id    = document.getElementById('edit-item-id').value;
+    const name  = document.getElementById('edit-item-name').value.trim();
+    const typeId = document.getElementById('edit-item-type').value;
+    const stock  = document.getElementById('edit-stock').checked;
+
+    if (!name) return showAlert('modal-alert', 'Item name is required.');
+
+    try {
+      const res = await fetch(`${API}/api/items/${id}`, {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ item_name: name, item_type_id: typeId, stock_available: stock }),
+      });
+      if (res.ok) { closeModal(); loadPurchases(); }
+      else { const d = await res.json(); showAlert('modal-alert', d.error || 'Update failed.'); }
+    } catch { showAlert('modal-alert', 'Network error.'); }
+  }
+
+  // ── Utilities ──────────────────────────────────────────
+  function showAlert(id, msg, type = 'form-alert') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = msg;
+    el.className = `alert show ${id === 'form-success' ? 'alert-success' : 'alert-error'}`;
+  }
+  function hideAlert(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('show');
+  }
+  function escHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function formatDate(d) {
+    return new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+  }
+
+  // close modal on overlay click
+  document.getElementById('edit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
